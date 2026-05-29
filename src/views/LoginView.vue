@@ -26,11 +26,31 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    // TODO: 替换为实际的登录接口
-    // const res = await api.login(form.value)
-    // 模拟网络请求
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-    router.push('/menu')
+    const res = await fetch('http://localhost:8999/userLogin/login', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        userName: form.value.username,
+        password: form.value.password,
+      }),
+    })
+
+    if (!res.ok) {
+      throw new Error('服务器异常')
+    }
+
+    const result = await res.json()
+    console.log('后端返回结果：', result.code)
+
+    // 后端返回 true 表示登录成功，false 表示登录失败
+    if (result.code === 200) {
+      console.log('登录成功：', result)
+      router.push('/menu')
+    } else {
+      errorMsg.value = '用户名或密码错误'
+    }
   } catch {
     errorMsg.value = '登录失败，请重试'
   } finally {
@@ -55,14 +75,8 @@ const handleLogin = async () => {
               <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
               <circle cx="12" cy="7" r="4" />
             </svg>
-            <input
-              id="username"
-              v-model="form.username"
-              type="text"
-              class="form-input"
-              placeholder="请输入用户名"
-              autocomplete="username"
-            />
+            <input id="username" v-model="form.username" type="text" class="form-input" placeholder="请输入用户名"
+              autocomplete="username" />
           </div>
         </div>
 
@@ -73,14 +87,8 @@ const handleLogin = async () => {
               <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
-            <input
-              id="password"
-              v-model="form.password"
-              type="password"
-              class="form-input"
-              placeholder="请输入密码"
-              autocomplete="current-password"
-            />
+            <input id="password" v-model="form.password" type="password" class="form-input" placeholder="请输入密码"
+              autocomplete="current-password" />
           </div>
         </div>
 
@@ -101,7 +109,7 @@ const handleLogin = async () => {
 
       <div class="login-footer">
         <span>还没有账号？</span>
-        <a href="#" class="link">立即注册</a>
+        <a href="#" class="link" @click.prevent="router.push('/register')">立即注册</a>
       </div>
     </div>
   </div>
@@ -132,6 +140,7 @@ const handleLogin = async () => {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
