@@ -16,12 +16,23 @@ const router = createRouter({
       name: "menu",
       component: MenuView,
     },
+
     {
       path: "/register",
       name: "register",
       component: RegisterView,
     },
   ],
+});
+
+// 路由守卫：未登录时禁止访问需要登录的页面
+router.beforeEach((to) => {
+  const isLogin = localStorage.getItem("isLogin") === "true";
+  const needAuth = to.name === "menu";
+
+  if (needAuth && !isLogin) {
+    return { path: "/" };
+  }
 });
 
 export default router;

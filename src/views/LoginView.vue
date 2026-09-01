@@ -47,7 +47,10 @@ const handleLogin = async () => {
     // 后端返回 true 表示登录成功，false 表示登录失败
     if (result.code === 200) {
       console.log('登录成功：', result)
-      router.push('/menu')
+      localStorage.setItem('isLogin', 'true')
+      // 保存后端返回的用户信息（兼容 data 包装）
+      localStorage.setItem('userInfo', JSON.stringify(result.data ?? result))
+      router.replace('/menu')
     } else {
       errorMsg.value = '用户名或密码错误'
     }
