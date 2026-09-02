@@ -8,7 +8,7 @@ const files = ref([])
 const form = ref({
     name: '',
     description: '',
-    priority: 'medium',
+    quote: '',
     deadline: '',
     assignee: '',
 })
@@ -26,6 +26,10 @@ const submitRequirement = () => {
     }
     if (!form.value.description.trim()) {
         formError.value = '请输入需求描述'
+        return
+    }
+    if (form.value.quote !== '' && !/^\d+$/.test(form.value.quote)) {
+        formError.value = '项目报价只能输入整数'
         return
     }
 
@@ -47,7 +51,7 @@ const submitRequirement = () => {
     form.value = {
         name: '',
         description: '',
-        priority: 'medium',
+        quote: '',
         deadline: '',
         assignee: '',
     }
@@ -132,10 +136,17 @@ const uploadToServer = async (item) => {
     }
 }
 
-const priorityLabels = {
-    high: '高',
-    medium: '中',
-    low: '低',
+// 只允许输入数字（整数）
+const onQuoteKeypress = (event) => {
+    if (!/^\d$/.test(event.key) && !event.ctrlKey && !event.metaKey) {
+        event.preventDefault()
+    }
+}
+
+// 报价展示：单位元，空值显示 '-'
+const formatQuote = (quote) => {
+    if (quote === '' || quote === null || quote === undefined) return '-'
+    return `¥ ${Number(quote).toLocaleString()}`
 }
 
 onMounted(loadFiles)
@@ -172,8 +183,8 @@ onMounted(loadFiles)
                         <div class="file-meta">
                             <strong>{{ f.name }}</strong>
                             <span class="file-size">{{ (f.size / 1024).toFixed(2) }} KB</span>
-                            <span v-if="f.priority" class="file-priority" :class="'priority-' + f.priority">
-                                {{ priorityLabels[f.priority] }}
+                            <span v-if="f.quote !== undefined && f.quote !== ''" class="file-quote">
+                                报价：{{ formatQuote(f.quote) }}
                             </span>
                         </div>
                         <div class="file-actions">
@@ -204,12 +215,17 @@ onMounted(loadFiles)
                     </div>
 
                     <div class="form-group">
-                        <label for="req-priority" class="form-label">优先级</label>
-                        <select id="req-priority" v-model="form.priority" class="form-input">
-                            <option value="high">高</option>
-                            <option value="medium">中</option>
-                            <option value="low">低</option>
-                        </select>
+                        <label for="req-quote" class="form-label">项目报价</label>
+                        <input
+                            id="req-quote"
+                            v-model="form.quote"
+                            type="number"
+                            min="0"
+                            step="1"
+                            class="form-input"
+                            placeholder="请输入项目报价（整数）"
+                            @keypress="onQuoteKeypress"
+                        />
                     </div>
 
                     <div class="form-group form-group-full">
@@ -497,25 +513,13 @@ onMounted(loadFiles)
     color: #999;
 }
 
-.file-priority {
+.file-quote {
     padding: 2px 8px;
     font-size: 12px;
+    font-weight: 600;
+    color: #667eea;
+    background: #f0f1ff;
     border-radius: 4px;
-}
-
-.priority-high {
-    background: #fee2e2;
-    color: #dc2626;
-}
-
-.priority-medium {
-    background: #fef3c7;
-    color: #d97706;
-}
-
-.priority-low {
-    background: #dcfce7;
-    color: #16a34a;
 }
 
 .file-actions button {

@@ -48,8 +48,11 @@ const handleLogin = async () => {
     if (result.code === 200) {
       console.log('登录成功：', result)
       localStorage.setItem('isLogin', 'true')
-      // 保存后端返回的用户信息（兼容 data 包装）
-      localStorage.setItem('userInfo', JSON.stringify(result.data ?? result))
+      // 保存后端返回的用户信息（兼容 data 包装，并移除无意义的包装字段）
+      const userData = result.data ?? result
+      const safeInfo = { ...userData }
+      ;['code', 'msg', 'message', 'success', 'token'].forEach((k) => delete safeInfo[k])
+      localStorage.setItem('userInfo', JSON.stringify(safeInfo))
       router.replace('/menu')
     } else {
       errorMsg.value = '用户名或密码错误'

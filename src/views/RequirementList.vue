@@ -51,13 +51,18 @@ const buildColumns = (list) => {
 }
 
 // ---- 值格式化 ----
+// 时间统一格式化为 YYYY-MM-DD HH:mm:ss
+const pad2 = (n) => String(n).padStart(2, '0')
+const formatDateTime = (d) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`
+
 const formatValue = (val) => {
   if (val === null || val === undefined) return '-'
   if (typeof val === 'object') return JSON.stringify(val)
-  // 时间格式自动转为本地时间字符串
+  // 时间格式统一为 YYYY-MM-DD HH:mm:ss
   if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}[T\s]/.test(val)) {
     const d = new Date(val)
-    if (!isNaN(d.getTime())) return d.toLocaleString()
+    if (!isNaN(d.getTime())) return formatDateTime(d)
   }
   return String(val)
 }

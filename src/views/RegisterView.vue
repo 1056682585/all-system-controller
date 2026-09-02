@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 
 const router = useRouter()
@@ -15,8 +15,79 @@ const loading = ref(false)
 const errorMsg = ref('')
 const successMsg = ref('')
 
+// ---- 用户名是否可用的实时提示 ----
+// state: idle | checking | available | taken | error
+const userCheck = ref({ state: 'idle', msg: '' })
+let checkTimer = null
+
+const checkUserName = async () => {
+  const name = form.value.userName.trim()
+  if (!name) {
+    userCheck.value = { state: 'idle', msg: '' }
+    return
+  }
+  userCheck.value = { state: 'checking', msg: '正在校验用户名...' }
+  try {
+    const res = await fetch('http://localhost:8999/userLogin/list')
+    if (!res.ok) throw new Error('请求失败')
+    const body = await res.json()
+    const list = Array.isArray(body) ? body : body.data ?? body.result ?? []
+    const exists =
+      Array.isArray(list) &&
+      list.some((u) => u && typeof u === 'object' && String(u.userName ?? u.username ?? '') === name)
+    userCheck.value = exists
+      ? { state: 'taken', msg: '该用户名已被注册，请更换' }
+      : { state: 'available', msg: '该用户名可以使用' }
+  } catch {
+    userCheck.value = { state: 'error', msg: '用户名校验失败，请稍后重试' }
+  }
+}
+
+// 输入过程中防抖校验，避免频繁请求
+const scheduleCheck = () => {
+  if (checkTimer) clearTimeout(checkTimer)
+  userCheck.value = { state: 'checking', msg: '正在校验用户名...' }
+  checkTimer = setTimeout(checkUserName, 500)
+}
+
+onBeforeUnmount(() => {
+  if (checkTimer) clearTimeout(checkTimer)
+})
+
 const validateEmail = (email) => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+}
+
+// ---- 邮箱格式实时提示 ----
+// state: idle | ok | error
+const emailCheck = ref({ state: 'idle', msg: '' })
+
+const checkEmail = () => {
+  const email = form.value.email.trim()
+  if (!email) {
+    emailCheck.value = { state: 'idle', msg: '' }
+    return
+  }
+  emailCheck.value = validateEmail(email)
+    ? { state: 'ok', msg: '邮箱格式正确' }
+    : { state: 'error', msg: '邮箱格式不正确，请输入正确的邮箱地址' }
+}
+
+// ---- 密码与确认密码一致性实时提示 ----
+// state: idle | ok | error
+const pwdMatch = ref({ state: 'idle', msg: '' })
+
+const checkPwdMatch = () => {
+  const pwd = form.value.password
+  const confirm = form.value.confirmPassword
+  if (!pwd || !confirm) {
+    pwdMatch.value = { state: 'idle', msg: '' }
+    return
+  }
+  pwdMatch.value =
+    pwd === confirm
+      ? { state: 'ok', msg: '两次输入的密码一致' }
+      : { state: 'error', msg: '两次输入的密码不一致' }
 }
 
 const handleRegister = async () => {
@@ -26,6 +97,19 @@ const handleRegister = async () => {
   if (!form.value.userName.trim()) {
     errorMsg.value = '请输入用户名'
     return
+  }
+  // 校验结果显示已被占用时，直接拦截
+  if (userCheck.value.state === 'taken') {
+    errorMsg.value = '该用户名已被注册，请更换用户名'
+    return
+  }
+  // 未校验或校验失败时，提交前先同步校验一次
+  if (userCheck.value.state !== 'available') {
+    await checkUserName()
+    if (userCheck.value.state === 'taken') {
+      errorMsg.value = '该用户名已被注册，请更换用户名'
+      return
+    }
   }
   if (!form.value.password) {
     errorMsg.value = '请输入密码'
@@ -69,14 +153,15 @@ const handleRegister = async () => {
 
     const result = await res.json()
 
-    if (result.success === true) {
+    if (result.code === 200) {
       successMsg.value = '注册成功！即将跳转到登录页...'
       /** 退出登录，导航回登录页面 */
 setTimeout(() => {
         router.push('/')
       }, 1500)
     } else {
-      errorMsg.value = '注册失败，请稍后重试'
+      // 展示后端返回的信息（如：用户名已存在，不允许重复注册）
+      errorMsg.value = result.message || result.msg || '注册失败，请稍后重试'
     }
   } catch {
     errorMsg.value = '注册失败，请检查网络连接'
@@ -103,8 +188,30 @@ setTimeout(() => {
               <circle cx="12" cy="7" r="4" />
             </svg>
             <input id="username" v-model="form.userName" type="text" class="form-input" placeholder="请输入用户名"
-              autocomplete="username" />
+              autocomplete="username" @input="scheduleCheck" @blur="checkUserName" />
           </div>
+          <!-- 根据后端返回信息提示用户名是否可注册 -->
+          <p v-if="userCheck.state === 'available'" class="username-check check-ok">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {{ userCheck.msg }}
+          </p>
+          <p v-else-if="userCheck.state === 'taken'" class="username-check check-error">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+            {{ userCheck.msg }}
+          </p>
+          <p v-else-if="userCheck.state === 'checking'" class="username-check check-loading">
+            <span class="mini-spinner"></span>
+            {{ userCheck.msg }}
+          </p>
+          <p v-else-if="userCheck.state === 'error'" class="username-check check-error">
+            {{ userCheck.msg }}
+          </p>
         </div>
 
         <div class="form-group">
@@ -115,8 +222,23 @@ setTimeout(() => {
               <polyline points="22,6 12,13 2,6" />
             </svg>
             <input id="email" v-model="form.email" type="email" class="form-input" placeholder="请输入邮箱地址"
-              autocomplete="email" />
+              autocomplete="email" @input="checkEmail" @blur="checkEmail" />
           </div>
+          <!-- 邮箱格式实时提示 -->
+          <p v-if="emailCheck.state === 'error'" class="field-hint check-error">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+            {{ emailCheck.msg }}
+          </p>
+          <p v-else-if="emailCheck.state === 'ok'" class="field-hint check-ok">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {{ emailCheck.msg }}
+          </p>
         </div>
 
         <div class="form-group">
@@ -127,7 +249,7 @@ setTimeout(() => {
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
             <input id="password" v-model="form.password" type="password" class="form-input" placeholder="请输入密码（不少于6位）"
-              autocomplete="new-password" />
+              autocomplete="new-password" @input="checkPwdMatch" />
           </div>
         </div>
 
@@ -139,8 +261,23 @@ setTimeout(() => {
               <path d="M7 11V7a5 5 0 0 1 10 0v4" />
             </svg>
             <input id="confirmPassword" v-model="form.confirmPassword" type="password" class="form-input"
-              placeholder="请再次输入密码" autocomplete="new-password" />
+              placeholder="请再次输入密码" autocomplete="new-password" @input="checkPwdMatch" @blur="checkPwdMatch" />
           </div>
+          <!-- 密码一致性实时提示 -->
+          <p v-if="pwdMatch.state === 'error'" class="field-hint check-error">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="15" y1="9" x2="9" y2="15" />
+              <line x1="9" y1="9" x2="15" y2="15" />
+            </svg>
+            {{ pwdMatch.msg }}
+          </p>
+          <p v-else-if="pwdMatch.state === 'ok'" class="field-hint check-ok">
+            <svg class="check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <polyline points="20 6 9 17 4 12" />
+            </svg>
+            {{ pwdMatch.msg }}
+          </p>
         </div>
 
         <div v-if="errorMsg" class="error-message">
@@ -304,6 +441,44 @@ setTimeout(() => {
 .msg-icon {
   width: 16px;
   height: 16px;
+  flex-shrink: 0;
+}
+
+/* 字段校验提示（用户名/邮箱/密码一致性共用） */
+.username-check,
+.field-hint {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  margin: 2px 2px 0;
+}
+
+.check-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+.check-ok {
+  color: #2f855a;
+}
+
+.check-error {
+  color: #d32f2f;
+}
+
+.check-loading {
+  color: #888;
+}
+
+.mini-spinner {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(136, 136, 136, 0.25);
+  border-top-color: #888;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
   flex-shrink: 0;
 }
 
