@@ -1,7 +1,8 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
+import { API_BASE } from '../config'
 
-const API = 'http://localhost:8999/userLogin'
+const API = `${API_BASE}/userLogin`
 
 const users = ref([])
 const loading = ref(false)

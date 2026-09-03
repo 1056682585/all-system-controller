@@ -1,6 +1,7 @@
 <script setup>
 import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE } from '../config'
 
 const router = useRouter()
 
@@ -28,7 +29,7 @@ const checkUserName = async () => {
   }
   userCheck.value = { state: 'checking', msg: '正在校验用户名...' }
   try {
-    const res = await fetch('http://localhost:8999/userLogin/list')
+    const res = await fetch(`${API_BASE}/userLogin/list`)
     if (!res.ok) throw new Error('请求失败')
     const body = await res.json()
     const list = Array.isArray(body) ? body : body.data ?? body.result ?? []
@@ -134,7 +135,7 @@ const handleRegister = async () => {
 
   loading.value = true
   try {
-    const res = await fetch('http://localhost:8999/userLogin/addUser', {
+    const res = await fetch(`${API_BASE}/userLogin/addUser`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

@@ -1,7 +1,8 @@
 <script setup>
 import { ref, onMounted, computed, watch } from 'vue'
+import { API_BASE } from '../config'
 
-const API_URL = 'http://localhost:8999/userLogin/list'
+const API_URL = `${API_BASE}/userLogin/list`
 
 const rows = ref([]) // 接口查询出来的全部数据
 const columns = ref([]) // 动态生成的表头

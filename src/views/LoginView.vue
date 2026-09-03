@@ -1,6 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { API_BASE } from '../config'
 
 const router = useRouter()
 
@@ -26,7 +27,7 @@ const handleLogin = async () => {
 
   loading.value = true
   try {
-    const res = await fetch('http://localhost:8999/userLogin/login', {
+    const res = await fetch(`${API_BASE}/userLogin/login`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

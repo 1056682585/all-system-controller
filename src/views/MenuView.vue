@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import UploadView from './UploadView.vue'
 import RequirementList from './RequirementList.vue'
 import AccountManage from './AccountManage.vue'
+import { API_BASE } from '../config'
 
 const router = useRouter()
 
@@ -214,7 +215,7 @@ const submitPwdChange = async () => {
 
   pwdLoading.value = true
   try {
-    const res = await fetch('http://localhost:8999/userLogin/updatePassword', {
+    const res = await fetch(`${API_BASE}/userLogin/updatePassword`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
