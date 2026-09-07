@@ -8,9 +8,11 @@ import vueDevTools from 'vite-plugin-vue-devtools'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [vue(), vueJsx(), vueDevTools()],
+  // 使用相对路径，确保 Electron 通过 file:// 加载构建产物时资源路径正确
+  base: './',
   server: {
     port: 5173,
-    open: true,
+    strictPort: true,
   },
   build: {
     outDir: 'dist',

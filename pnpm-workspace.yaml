@@ -1,4 +1,9 @@
+allowBuilds:
+  electron: true
+  electron-winstaller: false
+
 overrides:
+  '@electron/get': '3.1.0'
   'vue': 'beta'
   '@vue/compiler-core': 'beta'
   '@vue/compiler-dom': 'beta'
