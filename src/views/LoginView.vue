@@ -13,6 +13,15 @@ const form = ref({
 const loading = ref(false)
 const errorMsg = ref('')
 
+const exitApp = () => {
+  // Electron 环境走 IPC 关闭窗口；纯浏览器(web 开发)环境做兜底
+  if (window.desktopWindow) {
+    window.desktopWindow.close()
+  } else {
+    window.close()
+  }
+}
+
 const handleLogin = async () => {
   errorMsg.value = ''
 
@@ -68,11 +77,51 @@ const handleLogin = async () => {
 
 <template>
   <div class="login-wrapper">
-    <div class="login-card">
-      <div class="login-header">
-        <h1 class="login-title">系统登录</h1>
-        <p class="login-subtitle">欢迎回来，请登录您的账号</p>
+    <!-- 左侧品牌区（占 70%） -->
+    <div class="login-left">
+      <div class="brand">
+        <div class="brand-logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+            stroke-linejoin="round">
+            <path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-4z" />
+            <path d="M8.5 12l2.5 2.5 4.5-4.5" />
+          </svg>
+        </div>
+        <h1 class="brand-title">AllSystemController</h1>
+        <p class="brand-slogan">全系统一体化集中管理平台</p>
+        <ul class="brand-features">
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            <span>统一账号认证与授权入口</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            <span>多业务模块集中管理</span>
+          </li>
+          <li>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+              stroke-linejoin="round">
+              <path d="M20 6L9 17l-5-5" />
+            </svg>
+            <span>数据安全 · 高效稳定</span>
+          </li>
+        </ul>
       </div>
+    </div>
+
+    <!-- 右侧登录区（占 30%） -->
+    <div class="login-right">
+      <div class="login-card">
+        <div class="login-header">
+          <h1 class="login-title">系统登录</h1>
+          <p class="login-subtitle">欢迎回来，请登录您的账号</p>
+        </div>
 
       <form class="login-form" @submit.prevent="handleLogin">
         <div class="form-group">
@@ -112,33 +161,120 @@ const handleLogin = async () => {
           <span v-if="loading" class="spinner"></span>
           <span>{{ loading ? '登录中...' : '登 录' }}</span>
         </button>
+
+        <button type="button" class="exit-btn" @click="exitApp">退 出</button>
       </form>
 
       <div class="login-footer">
         <span>还没有账号？</span>
         <a href="#" class="link" @click.prevent="router.push('/register')">立即注册</a>
       </div>
+        </div>
+      </div>
     </div>
-  </div>
 </template>
 
 <style scoped>
 .login-wrapper {
   display: flex;
-  justify-content: center;
+  width: 100%;
+  height: 100vh;
+  overflow: hidden;
+  background: #fff;
+}
+
+/* 左侧品牌区（占 70%） */
+.login-left {
+  flex: 0 0 70%;
+  display: flex;
   align-items: center;
-  min-height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
+  justify-content: center;
+  background: linear-gradient(135deg, #5b74d9 0%, #764ba2 100%);
+  padding: 40px;
+  box-sizing: border-box;
+  overflow: auto;
+  /* 无边框窗口：登录页没有自绘关闭条，允许通过左侧品牌区拖动窗口 */
+  -webkit-app-region: drag;
+}
+
+.brand {
+  max-width: 440px;
+  color: #fff;
+  animation: fadeIn 0.6s ease;
+}
+
+.brand-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 68px;
+  height: 68px;
+  margin-bottom: 28px;
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 18px;
+}
+
+.brand-logo svg {
+  width: 36px;
+  height: 36px;
+}
+
+.brand-title {
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 12px;
+  letter-spacing: 0.5px;
+}
+
+.brand-slogan {
+  font-size: 15px;
+  line-height: 1.7;
+  color: rgba(255, 255, 255, 0.88);
+  margin: 0;
+}
+
+.brand-features {
+  list-style: none;
+  margin: 44px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.brand-features li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.brand-features li svg {
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 50%;
+  padding: 4px;
+  box-sizing: border-box;
+}
+
+/* 右侧登录区（占 30%） */
+.login-right {
+  flex: 0 0 30%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 32px;
+  box-sizing: border-box;
+  background: #fff;
 }
 
 .login-card {
   width: 100%;
-  max-width: 420px;
-  background: #fff;
-  border-radius: 16px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
-  padding: 40px;
+  max-width: 400px;
   animation: fadeIn 0.5s ease;
 }
 
@@ -273,6 +409,31 @@ const handleLogin = async () => {
 .login-btn:disabled {
   opacity: 0.7;
   cursor: not-allowed;
+}
+
+.exit-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  padding: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #667eea;
+  background: #fff;
+  border: 1.5px solid #c9d3f0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.25s, border-color 0.25s, color 0.25s;
+}
+
+.exit-btn:hover {
+  border-color: #667eea;
+  background: #f0f3ff;
+}
+
+.exit-btn:active {
+  transform: translateY(0);
 }
 
 .spinner {

@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import UploadView from './UploadView.vue'
 import RequirementList from './RequirementList.vue'
 import AccountManage from './AccountManage.vue'
+import ChannelList from './ChannelList.vue'
 import { API_BASE } from '../config'
 
 const router = useRouter()
@@ -139,6 +140,12 @@ const menuItems = [
     description: '管理注册账号',
   },
   {
+    key: 'channel',
+    label: '房间列表',
+    icon: 'channel',
+    description: '查看系统房间信息',
+  },
+  {
     key: 'settings',
     label: '设置',
     icon: 'settings',
@@ -154,6 +161,8 @@ const iconPaths = {
   upload: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4 M7 10l5-5 5 5 M12 5v10',
   list: 'M3 7h18M3 12h18M3 17h18',
   users: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M23 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75',
+  channel:
+    'M4.9 19.1C1 15.2 1 8.8 4.9 4.9 M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5 M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5 M19.1 4.9C23 8.8 23 15.2 19.1 19.1 M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
 }
 
 const breadcrumbs = computed(() => {
@@ -528,6 +537,12 @@ const handleLogout = () => {
               <AccountManage />
             </div>
           </template>
+
+          <template v-if="activeMenu === 'channel'">
+            <div class="content-card content-card-fill">
+              <ChannelList />
+            </div>
+          </template>
         </div>
       </div>
     </div>
@@ -568,6 +583,8 @@ const handleLogout = () => {
   text-align: center;
   padding: 32px 20px 24px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  /* 无边框窗口：通过侧边栏顶部用户区拖动窗口 */
+  -webkit-app-region: drag;
 }
 
 .avatar {

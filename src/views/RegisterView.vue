@@ -2,6 +2,7 @@
 import { ref, onBeforeUnmount } from 'vue'
 import { useRouter } from 'vue-router'
 import { API_BASE } from '../config'
+import WindowChrome from '../components/WindowChrome.vue'
 
 const router = useRouter()
 
@@ -174,6 +175,7 @@ setTimeout(() => {
 
 <template>
   <div class="register-wrapper">
+    <WindowChrome />
     <div class="register-card">
       <div class="register-header">
         <h1 class="register-title">创建账号</h1>
@@ -319,7 +321,9 @@ setTimeout(() => {
   align-items: center;
   min-height: 100vh;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  padding: 20px;
+  /* 顶部留出自绘关闭按钮区域，避免遮挡注册卡片 */
+  padding: 44px 20px 20px;
+  overflow: auto;
 }
 
 .register-card {
